@@ -85,6 +85,11 @@ class CRM_Core_Page_File extends CRM_Core_Page {
     }
 
     if ($action & CRM_Core_Action::DELETE) {
+      // Deleting needs the download hash for this file and entity, checked as for a download.
+      // The filename form of this URL skips that check, so it cannot be used to delete.
+      if (!empty($fileName) || !CRM_Core_BAO_File::validateFileHash(CRM_Utils_Request::retrieve('fcs', 'Alphanumeric', $this), $entityId, $fileId)) {
+        CRM_Core_Error::statusBounce(ts('URL for file is not valid'));
+      }
       if (CRM_Utils_Request::retrieve('confirmed', 'Boolean')) {
         CRM_Core_BAO_File::deleteFileReferences($fileId, $entityId, $fieldId);
         CRM_Core_Session::setStatus(ts('The attached file has been deleted.'), ts('Complete'), 'success');
