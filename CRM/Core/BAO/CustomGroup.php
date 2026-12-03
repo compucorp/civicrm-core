@@ -2259,7 +2259,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements \Civi
             [
               'id' => $fileDAO->id,
               'fid' => $fieldID,
-              'fcs' => $fileHash,
+              'fcs' => CRM_Core_BAO_File::generateFileDeleteHash($fileDAO->id),
             ],
             ts('more'),
             FALSE,
