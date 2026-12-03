@@ -431,6 +431,8 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
       foreach ($submittedValues[$entityName] ?? [] as $values) {
         // Only accept values from fields on the form
         $values['fields'] = array_intersect_key($values['fields'] ?? [], $entity['fields']);
+        $formDefaults = $entity['data'] ?? [];
+        $recordId = $values['fields'][CoreUtil::getIdFieldName($entity['type'])] ?? NULL;
         // Unset prefilled file fields
         foreach ($fileFields as $fileFieldName) {
           if (isset($values['fields'][$fileFieldName]) && is_array($values['fields'][$fileFieldName])) {
@@ -442,6 +444,12 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
             elseif (array_key_exists('file_name', $values['fields'][$fileFieldName])) {
               $values['fields'][$fileFieldName] = '';
             }
+            else {
+              $values['fields'][$fileFieldName] = $values['fields'][$fileFieldName]['id'] ?? '';
+            }
+          }
+          if (!empty($values['fields'][$fileFieldName]) && is_scalar($values['fields'][$fileFieldName])) {
+            $this->assertKnownFileId($values['fields'][$fileFieldName], $entityName, $entity['type'], $recordId, $fileFieldName, $formDefaults[$fileFieldName] ?? NULL);
           }
         }
         // Only accept joins set on the form
@@ -467,6 +475,13 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
                 elseif (array_key_exists('file_name', $joinValues[$index][$fileFieldName])) {
                   $joinValues[$index][$fileFieldName] = '';
                 }
+                else {
+                  $joinValues[$index][$fileFieldName] = $joinValues[$index][$fileFieldName]['id'] ?? '';
+                }
+              }
+              if (!empty($joinValues[$index][$fileFieldName]) && is_scalar($joinValues[$index][$fileFieldName])) {
+                $joinDefaults = $entity['joins'][$joinEntity]['data'] ?? [];
+                $this->assertKnownFileId($joinValues[$index][$fileFieldName], $entityName, $joinEntity, $joinValues[$index][$idField] ?? NULL, $fileFieldName, $joinDefaults[$fileFieldName] ?? NULL, $joinEntity);
               }
               // Creating new record, add placeholder value so the file upload will have an id
               if (empty($joinValues[$index][$idField])) {
@@ -493,6 +508,57 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     }
 
     return $entityValues;
+  }
+
+  /**
+   * A file id sent by the client is kept only if the file is already in that field or was uploaded by the current user.
+   *
+   * @param mixed $fileId
+   * @param string $entityName
+   *   Name of the form entity, e.g. 'Individual1'
+   * @param string $apiEntity
+   *   Entity that holds the field: the form entity's type, or the join entity
+   * @param mixed $recordId
+   *   Id of the submitted record, if it exists already
+   * @param string $fieldName
+   * @param mixed $formDefault
+   *   Value the form itself sets for this field
+   * @param string|null $joinEntity
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  protected function assertKnownFileId($fileId, string $entityName, string $apiEntity, $recordId, string $fieldName, $formDefault = NULL, ?string $joinEntity = NULL): void {
+    $fileIdOf = fn($value) => is_array($value) ? ($value['id'] ?? NULL) : $value;
+    $knownIds = [$fileIdOf($formDefault)];
+    // Records loaded for this form
+    foreach ($this->_entityValues[$entityName] ?? [] as $loaded) {
+      $loadedRecords = $joinEntity ? ($loaded['joins'][$joinEntity] ?? []) : [$loaded['fields'] ?? []];
+      foreach ($loadedRecords as $loadedRecord) {
+        $knownIds[] = $fileIdOf($loadedRecord[$fieldName] ?? NULL);
+      }
+    }
+    $isKnown = function () use (&$knownIds, $fileId) {
+      return in_array((string) $fileId, array_map('strval', array_filter($knownIds)), TRUE);
+    };
+    if (!$isKnown() && $recordId) {
+      $stored = civicrm_api4($apiEntity, 'get', [
+        'checkPermissions' => FALSE,
+        'select' => [$fieldName],
+        'where' => [[CoreUtil::getIdFieldName($apiEntity), '=', $recordId]],
+      ])->first();
+      $knownIds[] = $fileIdOf($stored[$fieldName] ?? NULL);
+    }
+    $userId = \CRM_Core_Session::getLoggedInContactID();
+    if (!$isKnown() && $userId) {
+      // A file the user uploaded, e.g. to a draft of this form
+      $knownIds[] = File::get(FALSE)
+        ->addSelect('id')
+        ->addWhere('id', '=', $fileId)
+        ->addWhere('created_id', '=', $userId)
+        ->execute()->first()['id'] ?? NULL;
+    }
+    if (!$isKnown()) {
+      throw new UnauthorizedException(E::ts('File %1 is not attached to this record.', [1 => $fileId]));
+    }
   }
 
   /**
