@@ -28,6 +28,7 @@ class CRM_Contribute_WorkflowMessage_PaymentOrRefundNotification extends Generic
    * @var int
    *
    * @scope tokenContext as eventId, tplParams as eventID
+   * @fkEntity Event
    */
   public $eventID;
 
