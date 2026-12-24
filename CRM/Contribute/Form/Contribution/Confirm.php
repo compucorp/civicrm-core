@@ -1845,7 +1845,9 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       $this->_values['contribution_id'] = $membershipContributionID;
     }
 
-    if (!$this->isPayLater() && $this->_paymentProcessor) {
+    // Without a processor ID this is the pay later pseudo-processor. A free membership has to go past
+    // it, to be completed below: that processor would only answer Pending.
+    if (!$this->isPayLater() && $this->getPaymentProcessorID() && $this->_paymentProcessor) {
       // the is_monetary concept probably should be deprecated as it can be calculated from
       // the existence of 'amount' & seems fragile.
       if ($this->_values['is_monetary'] && $this->_amount > 0.0) {
