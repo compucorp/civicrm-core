@@ -1761,7 +1761,17 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
         $this->_params['membershipID'] = $membership['id'];
       }
       else {
-        $membership = $this->getExistingMembership($membershipTypeID);
+        // The line of a contribution that already exists names its membership. That one can be pending or
+        // cancelled, which getExistingMembership() leaves out, or it may not be the latest of the contact.
+        if ($this->getExistingContributionID() && ($lineItem['entity_table'] ?? NULL) === 'civicrm_membership' && !empty($lineItem['entity_id'])) {
+          $membership = ['id' => (int) $lineItem['entity_id']];
+        }
+        else {
+          $membership = $this->getExistingMembership($membershipTypeID);
+        }
+        if (!$membership) {
+          continue;
+        }
         CRM_Core_BAO_CustomValueTable::postProcess($this->_params, 'civicrm_membership', $membership['id'], 'Membership');
         $this->_params['membershipID'] = $membership['id'];
       }
