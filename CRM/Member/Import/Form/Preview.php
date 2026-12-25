@@ -21,7 +21,7 @@ use Civi\Import\MembershipParser;
  * This class previews the uploaded file and returns summary
  * statistics
  */
-class CRM_Member_Import_Form_Preview extends CRM_Import_Form_Preview {
+class CRM_Member_Import_Form_Preview extends CRM_CiviImport_Form_Preview {
 
   /**
    * Set variables up before form is built.

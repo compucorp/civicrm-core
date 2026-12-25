@@ -21,7 +21,7 @@ use Civi\Import\ParticipantParser;
  * This class previews the uploaded file and returns summary
  * statistics
  */
-class CRM_Event_Import_Form_Preview extends CRM_Import_Form_Preview {
+class CRM_Event_Import_Form_Preview extends CRM_CiviImport_Form_Preview {
 
   /**
    * @return \Civi\Import\ParticipantParser
