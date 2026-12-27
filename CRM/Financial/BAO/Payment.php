@@ -63,7 +63,9 @@ class CRM_Financial_BAO_Payment {
       ]), 'payment_create_lock_failed');
     }
     try {
-      if (!empty($params['trxn_id'])) {
+      // A caller that records a second payment with the same reference on purpose, such as the replacement
+      // for a payment it has just reversed, passes skip_trxn_id_check.
+      if (!empty($params['trxn_id']) && empty($params['skip_trxn_id_check'])) {
         // Match total_amount too - a refund shares the payment's trxn_id but is a negative-amount
         // payment (not a distinct is_payment=0 row), so trxn_id alone could match either.
         $existingTrxnID = Payment::get(FALSE)

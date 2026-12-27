@@ -241,6 +241,8 @@ class CRM_Financial_Form_PaymentEdit extends CRM_Core_Form {
       $newFinancialTrxn['values']['payment_instrument_id'] = $submittedValues['payment_instrument_id'];
       $newFinancialTrxn['values']['total_amount'] = $this->_values['total_amount'];
       $newFinancialTrxn['values']['contribution_id'] = $this->getContributionID();
+      // The payment that was just reversed can have the same transaction ID and amount.
+      $newFinancialTrxn['values']['skip_trxn_id_check'] = TRUE;
       $newFinancialTrxn['notificationForCompleteOrder'] = FALSE;
       $newFinancialTrxn['disableActionsOnCompleteOrder'] = TRUE;
       $newFinancialTrxn['values'] += $this->getSubmittedCustomFields(4);
