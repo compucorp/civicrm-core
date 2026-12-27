@@ -138,9 +138,11 @@ trait ResultDataTrait {
     $moneyLocale = $civicrmLocale->moneyFormat ?? (\Civi::settings()->get('format_locale') ?? \CRM_Core_I18n::getLocale());
 
     foreach ($rows as $rowNum => $data) {
+      // The keys of $columns have gaps (buttons, menus, switched-off columns), so count the cells separately.
+      $cellNum = 0;
       foreach ($columns as $colNum => $col) {
         $value = $data['columns'][$colNum];
-        $cell = $sheet->getCell([$colNum + 1, $rowNum + 2]);
+        $cell = $sheet->getCell([++$cellNum, $rowNum + 2]);
         $formattedValue = $this->formatColumnValue($col, $value);
         if (is_string($formattedValue) && str_starts_with($formattedValue, '=')) {
           // When a text starts with '=' then we set the data type to String
