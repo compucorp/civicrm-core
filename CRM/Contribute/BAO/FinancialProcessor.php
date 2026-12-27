@@ -656,6 +656,15 @@ class CRM_Contribute_BAO_FinancialProcessor {
         // although would be better to restructure to a single pass.
         $this->reverseLineFinancialItem($lineItemDetails, TRUE, $trxnIds['id']);
       }
+      elseif ($context === 'changedStatus' && $previousLineItem && !$this->isFinancialAccountChanged() && !$this->isContributionUpdateARefund()) {
+        // Reverse (or restore) the tax along with the net amount. Use the tax stored on the line, as
+        // that is what was posted. The updated line is calculated again, with today's tax rate.
+        // For a refund the tax is in the amount of the line's own item already.
+        $storedTax = (float) CRM_Core_DAO::getFieldValue('CRM_Price_DAO_LineItem', $lineItemDetails['id'], 'tax_amount', 'id', TRUE);
+        if ($storedTax != 0) {
+          $this->createTaxFinancialItem($itemParams, $previousLineItem['financial_type_id'], $storedTax, $trxnIds['id']);
+        }
+      }
       elseif ($isTaxTransactionRequired) {
         // In this scenario we are on the second pass. We have done a reversal
         // on the first pass and now we are doing a second pass to create the
