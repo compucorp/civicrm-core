@@ -1088,10 +1088,7 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
     $this->currentRowContributionID = $createdOrder['id'];
 
     foreach ($this->currentRow['soft_credit'] ?? [] as $softCredit) {
-      CRM_Contribute_BAO_ContributionSoft::add($softCredit + [
-        'contribution_id' => $createdOrder['id'],
-        'currency' => CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $createdOrder['id'], 'currency'),
-      ]);
+      CRM_Contribute_BAO_ContributionSoft::writeRecord($softCredit + ['contribution_id' => $createdOrder['id']]);
     }
 
     $this->setCurrentRowMembershipID(LineItem::get(FALSE)
