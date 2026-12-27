@@ -399,7 +399,7 @@ class CRM_Contribute_BAO_Query extends CRM_Core_BAO_Query {
         return;
 
       case 'contribution_membership_id':
-        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('civicrm_membership.id', $op, $value, 'Integer');
+        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('contribution_membership.membership_id', $op, $value, 'Integer');
         $query->_tables['contribution_membership'] = $query->_whereTables['contribution_membership'] = 1;
 
         return;
@@ -571,8 +571,11 @@ class CRM_Contribute_BAO_Query extends CRM_Core_BAO_Query {
         break;
 
       case 'contribution_membership':
-        $from = " $side  JOIN civicrm_line_item ON civicrm_line_item.contribution_id = civicrm_contribution.id AND civicrm_line_item.entity_table = 'civicrm_membership'";
-        $from .= " $side  JOIN civicrm_membership ON civicrm_line_item.entity_id = civicrm_membership.id ";
+        $paidMemberships = "SELECT entity_id AS membership_id, contribution_id FROM civicrm_line_item WHERE entity_table = 'civicrm_membership' AND contribution_id IS NOT NULL";
+        if (CRM_Price_BAO_LineItem::siteHasMembershipPaymentRecordsNotReflectedInLineItems()) {
+          $paidMemberships .= ' UNION SELECT membership_id, contribution_id FROM civicrm_membership_payment';
+        }
+        $from = " $side  JOIN ($paidMemberships) contribution_membership ON contribution_membership.contribution_id = civicrm_contribution.id ";
         break;
 
       case 'civicrm_campaign':

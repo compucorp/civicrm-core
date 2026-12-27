@@ -2130,6 +2130,12 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
         $membershipIDs[] = $lineItem['entity_id'];
       }
     }
+    if (CRM_Price_BAO_LineItem::siteHasMembershipPaymentRecordsNotReflectedInLineItems()) {
+      $legacyMembershipIDs = CRM_Core_DAO::executeQuery('SELECT membership_id FROM civicrm_membership_payment WHERE contribution_id = %1', [
+        1 => [$contributionID, 'Integer'],
+      ])->fetchMap('membership_id', 'membership_id');
+      $membershipIDs = array_values(array_unique(array_merge($membershipIDs, $legacyMembershipIDs)));
+    }
 
     if ($participantID) {
       $this->_component = 'event';
