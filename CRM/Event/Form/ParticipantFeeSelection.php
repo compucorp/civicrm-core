@@ -681,7 +681,7 @@ SELECT  id, html_type
       'PDFFilename' => ts('confirmation') . '.pdf',
       'modelProps' => [
         'participantID' => $this->getParticipantID(),
-        'contactId' => $this->getContactID(),
+        'contactID' => $this->getContactID(),
         'eventID' => $this->getEventID(),
         'contributionID' => $this->getContributionID(),
         'userEnteredText' => $this->getSubmittedValue('receipt_text'),
