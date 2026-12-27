@@ -156,7 +156,8 @@ class CRM_Financial_BAO_Payment {
       $contributionStatus = 'Pending';
       self::updateContributionStatus($contribution['id'], $contributionStatus);
     }
-    elseif (in_array($contributionStatus, ['Pending', 'In Progress'], TRUE) && $params['total_amount'] > 0) {
+    elseif (in_array($contributionStatus, ['Pending', 'In Progress'], TRUE) && $params['total_amount'] * $contribution['total_amount'] > 0) {
+      // Not a refund: a negative contribution, such as an imported credit, is paid with a negative amount.
       self::recordAccountsReceivable($contribution, $payableItems, $accountsReceivableAccount, $paymentTrxnParams);
     }
     $trxn = CRM_Core_BAO_FinancialTrxn::create($paymentTrxnParams);
@@ -507,12 +508,12 @@ class CRM_Financial_BAO_Payment {
       return;
     }
     // Look for an entry that comes from no account, as the account it went to can have changed since.
+    // It is the payment itself if the contribution was saved as Completed while the setting was off.
     // The entry for the cost of a premium can come from no account too.
     $isRecorded = EntityFinancialTrxn::get(FALSE)
       ->addSelect('id')
       ->addWhere('entity_table', '=', 'civicrm_contribution')
       ->addWhere('entity_id', '=', $contribution['id'])
-      ->addWhere('financial_trxn_id.is_payment', '=', FALSE)
       ->addWhere('financial_trxn_id.from_financial_account_id', 'IS NULL')
       ->addWhere('financial_trxn_id.to_financial_account_id.financial_account_type_id:name', '!=', 'Cost of Sales')
       ->setLimit(1)
