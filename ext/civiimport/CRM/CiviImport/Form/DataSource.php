@@ -86,6 +86,7 @@ class CRM_CiviImport_Form_DataSource extends CRM_Import_Form_DataSource {
   public function setDefaultValues(): array {
     $defaults = array_merge($this->dataSourceDefaults, [
       'dataSource' => $this->getDefaultDataSource(),
+      'onDuplicate' => CRM_Import_Parser::DUPLICATE_SKIP,
     ], $this->templateValues);
     if ($this->templateID) {
       $defaults['userJobTemplate'] = $this->templateID;

@@ -45,8 +45,14 @@
   <div id="data-source-form-block">
   </div>
   <div id="common-form-controls" class="form-item">
-    {if array_key_exists('multipleCustomData', $form) || array_key_exists('userJobTemplate', $form)}<h3>{ts}Import Options{/ts}</h3>{/if}
+    {if array_key_exists('onDuplicate', $form) || array_key_exists('multipleCustomData', $form) || array_key_exists('userJobTemplate', $form)}<h3>{ts}Import Options{/ts}</h3>{/if}
     <table class="form-layout-compressed">
+      {if array_key_exists('onDuplicate', $form)}
+        <tr class="crm-import-uploadfile-form-block-onDuplicate">
+          <td class="label">{$form.onDuplicate.label}</td>
+          <td>{$form.onDuplicate.html}</td>
+        </tr>
+      {/if}
       {if array_key_exists('multipleCustomData', $form)}
         <tr class="crm-import-uploadfile-form-block-multipleCustomData">
           <td class="label">{$form.multipleCustomData.label}</td>

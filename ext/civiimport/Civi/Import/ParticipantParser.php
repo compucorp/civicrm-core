@@ -138,7 +138,7 @@ class ParticipantParser extends ImportParser {
         return;
       }
 
-      if ($this->isSkipDuplicates()) {
+      if (!$this->isIgnoreDuplicates()) {
         $existingParticipant = Participant::get(FALSE)
           ->addWhere('contact_id', '=', $participantParams['contact_id'])
           ->addWhere('event_id', '=', $participantParams['event_id'])
