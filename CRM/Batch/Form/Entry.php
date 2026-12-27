@@ -1094,7 +1094,7 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
     if ($this->getCurrentRowPaymentStatus() === 'Completed') {
       civicrm_api3('Payment', 'create', [
-        'total_amount' => $order->getTotalAmount() + $order->getTotalTaxAmount(),
+        'total_amount' => $order->getTotalAmount(),
         'check_number' => $this->currentRow['check_number'] ?? '',
         'trxn_date' => $this->currentRow['receive_date'],
         'trxn_id' => $this->currentRow['trxn_id'] ?? '',
