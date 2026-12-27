@@ -441,9 +441,19 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
     $order->setTemplateContributionID($mostRecentContribution['id']);
     $order->setOverrideFinancialTypeID($overrides['financial_type_id'] ?? NULL);
     $order->setOverridableFinancialTypeID($mostRecentContribution['financial_type_id']);
-    $order->setOverrideTotalAmount($mostRecentContribution['total_amount'] ?? NULL);
+    // The amount of the plan can have changed since that contribution. As in
+    // getTemplateContribution(), it only applies to a single line item.
+    $recurAmount = ContributionRecur::get(FALSE)
+      ->addSelect('amount')
+      ->addWhere('id', '=', $id)
+      ->execute()->single()['amount'];
+    $order->setOverrideTotalAmount($recurAmount);
     $order->setIsPermitOverrideFinancialTypeForMultipleLines(FALSE);
     $line_items = $order->getLineItems();
+    if (count($line_items) === 1 && !CRM_Utils_Money::equals($recurAmount, $mostRecentContribution['total_amount'], $mostRecentContribution['currency'])) {
+      $mostRecentContribution['total_amount'] = $recurAmount;
+      $mostRecentContribution['tax_amount'] = $order->getTotalTaxAmount();
+    }
     $mostRecentContribution['line_item'][$order->getPriceSetID()] = $line_items;
 
     // If the template contribution was made on-behalf then add the
@@ -467,6 +477,13 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
       ->first();
     // Add new soft credit against current $contribution.
     CRM_Contribute_BAO_ContributionRecur::addrecurSoftCredit($templateContributionParams['contribution_recur_id'], $templateContribution['id']);
+    // With more than one line item the template keeps the total of that contribution.
+    // If an extension edits the template in a hook, updateOnTemplateUpdated() copies it here.
+    ContributionRecur::update(FALSE)
+      ->addValue('amount', $recurAmount)
+      ->addWhere('id', '=', $id)
+      ->addWhere('amount', '!=', $recurAmount)
+      ->execute();
     return $templateContribution['id'];
   }
 
