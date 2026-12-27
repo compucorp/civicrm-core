@@ -1187,6 +1187,18 @@ AND civicrm_membership.is_test = %2";
    *   contribution page id
    */
   public static function getContributionPageId(int $membershipID) {
+    if (CRM_Price_BAO_LineItem::siteHasMembershipPaymentRecordsNotReflectedInLineItems()) {
+      $contributionPageID = CRM_Core_DAO::singleValueQuery('
+SELECT c.contribution_page_id
+  FROM civicrm_membership_payment mp
+   INNER JOIN civicrm_contribution c ON c.id = mp.contribution_id
+ WHERE c.contribution_page_id IS NOT NULL
+   AND mp.membership_id = %1
+ ORDER BY mp.id DESC', [1 => [$membershipID, 'Integer']]);
+      if ($contributionPageID) {
+        return $contributionPageID;
+      }
+    }
     $query = "
 SELECT c.contribution_page_id as pageID
   FROM civicrm_line_item line
