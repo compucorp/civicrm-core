@@ -103,6 +103,8 @@ function civicrm_api3_payment_cancel($params) {
     'trxn_date' => $params['trxn_date'] ?? 'now',
     'cancelled_payment_id' => $params['id'],
     'check_number' => $entity['financial_trxn_id.check_number'] ?? NULL,
+    // It cancels one payment, so another one with the same reference and amount is not a repeat of it.
+    'skip_trxn_id_check' => TRUE,
   ];
 
   foreach (['trxn_id', 'payment_instrument_id'] as $permittedParam) {
@@ -141,6 +143,8 @@ function civicrm_api3_payment_create($params) {
     $amount = $params['total_amount'];
     civicrm_api3('Payment', 'cancel', $params);
     $params['total_amount'] = $amount;
+    // The payment that replaces the cancelled one can have the same reference and amount.
+    $params['skip_trxn_id_check'] = TRUE;
     // Since this isn't a new payment, prevent order completed actions.
     $disableActionsOnCompleteOrder = TRUE;
   }

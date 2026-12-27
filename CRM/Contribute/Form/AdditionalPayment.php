@@ -349,6 +349,8 @@ class CRM_Contribute_Form_AdditionalPayment extends CRM_Contribute_Form_Abstract
       'payment_instrument_id' => $this->getSubmittedValue('payment_instrument_id'),
       'trxn_id' => $paymentResult['trxn_id'] ?? ($this->getSubmittedValue('trxn_id') ?? NULL),
       'trxn_date' => $this->getSubmittedValue('trxn_date'),
+      // Staff may record two payments with the same reference. Only a card payment has a reference of its own.
+      'skip_trxn_id_check' => !$this->_mode,
       // This form sends payment notification only, for historical reasons.
       'is_send_contribution_notification' => FALSE,
     ] + $this->getSubmittedCustomFields(3);

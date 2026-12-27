@@ -45,6 +45,7 @@ class CRM_Financial_BAO_Payment {
    *   - contribution_id
    *   - total_amount
    *   - line_item
+   *   - skip_trxn_id_check (bool) record the payment also if the contribution has one with the same trxn_id and amount
    * @param bool $disableActionsOnCompleteOrder Disble membership, participant processing when the payment completes the order
    *   Note this is only set by Payment.Create in APIv4 and should not be used elsewhere and is likely to change.
    *
