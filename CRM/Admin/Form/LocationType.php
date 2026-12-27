@@ -92,6 +92,12 @@ class CRM_Admin_Form_LocationType extends CRM_Admin_Form {
     $params = $this->exportValues();
     if ($this->_action & CRM_Core_Action::UPDATE) {
       $params['id'] = $this->_id;
+      // A disabled toggle still submits an empty value, so leave the stored one alone.
+      foreach (['is_active', 'is_default'] as $field) {
+        if ($this->getElement($field)->getAttribute('disabled')) {
+          unset($params[$field]);
+        }
+      }
     }
 
     $locationType = CRM_Core_BAO_LocationType::writeRecord($params);
