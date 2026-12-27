@@ -2286,6 +2286,12 @@ ORDER BY civicrm_email.is_primary DESC";
         elseif ($key === 'edit') {
           continue;
         }
+        elseif ($key === 'preferred_communication_method' && is_array($value)
+          && !array_is_list($value) && !array_diff($value, [0, 1, ''])
+        ) {
+          // Profile checkboxes arrive as [option value => 1], the field is stored as a list of option values.
+          $data[$key] = array_keys(array_filter($value));
+        }
         else {
           if ($key === 'location') {
             foreach ($value as $locationTypeId => $field) {
