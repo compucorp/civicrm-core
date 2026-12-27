@@ -164,6 +164,8 @@ class CRM_Event_Form_Task_Register extends CRM_Event_Form_Participant {
     $numberNotSent = 0;
 
     foreach ($this->getContactIDs() as $contactID) {
+      // Each contact has their own contribution, so they need their own invoice ID.
+      $this->invoiceID = NULL;
       $mailResult = $this->processParticipant($contactID);
       if (!$mailResult) {
         $numberNotSent++;
@@ -208,6 +210,10 @@ class CRM_Event_Form_Task_Register extends CRM_Event_Form_Participant {
       }
       if (empty($values['payment_instrument_id'])) {
         $errorMsg['payment_instrument_id'] = ts('Payment Method is a required field.');
+      }
+      if (!empty($values['trxn_id']) && count($self->getContactIDs()) > 1) {
+        // The transaction ID is unique, so saving would stop after the first contact.
+        $errorMsg['trxn_id'] = ts('A transaction ID can only be used for one contribution. Leave it blank when registering more than one contact.');
       }
       if (!empty($values['priceSetId'])) {
         CRM_Price_BAO_PriceField::priceSetValidation($values['priceSetId'], $values, $errorMsg);
