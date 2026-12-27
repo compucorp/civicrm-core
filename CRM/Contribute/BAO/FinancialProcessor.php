@@ -1469,7 +1469,7 @@ class CRM_Contribute_BAO_FinancialProcessor {
     }
 
     // $contributionId may be NULL here and will get written to LineItem, maybe we don't need to pass it in if empty?
-    $this->addLineItemOnChangeFeeSelection($lineItemsToAdd);
+    $lineItemsToAdd = $this->addLineItemOnChangeFeeSelection($lineItemsToAdd);
 
     // If $contributionId is NULL this will crash
     $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($contributionId);
@@ -1666,25 +1666,29 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * @internal - will change.
    *
    * @param array $lineItemsToAdd
+   *
+   * @return array
+   *   The line items, each with the id it was saved with.
    */
-  private function addLineItemOnChangeFeeSelection($lineItemsToAdd) {
+  private function addLineItemOnChangeFeeSelection($lineItemsToAdd): array {
     // if there is no line item to add, do not proceed
     if (empty($lineItemsToAdd)) {
-      return;
+      return [];
     }
 
     // insert financial items
     foreach ($lineItemsToAdd as $priceFieldValueID => $lineParams) {
       if (!array_key_exists('skip', $lineParams)) {
-        CRM_Price_BAO_LineItem::create($lineParams);
+        $lineItemsToAdd[$priceFieldValueID]['id'] = CRM_Price_BAO_LineItem::create($lineParams)->id;
       }
     }
+    return $lineItemsToAdd;
   }
 
   /**
    * Add financial transactions when an array of line items is changed.
    *
-   * Each line item is expected to already carry its own entity_id/entity_table.
+   * Each line item is expected to already carry its own id.
    *
    * Relocated as-is from CRM_Price_BAO_LineItem::changeFeeSelections()'s support code.
    *
@@ -1702,8 +1706,8 @@ class CRM_Contribute_BAO_FinancialProcessor {
     $trxnArray = $trxnID ? ['id' => $trxnID] : NULL;
 
     foreach ($lineItemsToAdd as $priceFieldValueID => $lineParams) {
-      $lineParams['contribution_id'] = $contributionID;
-      $lineObj = CRM_Price_BAO_LineItem::retrieve($lineParams);
+      // Only by id: the submitted tax can have more decimals than the saved one.
+      $lineObj = CRM_Price_BAO_LineItem::retrieve(['id' => $lineParams['id']]);
       // insert financial items
       // ensure entity_financial_trxn table has a linking of it.
       $this->addFinancialItem($lineObj, $updatedContribution, NULL, $trxnArray);
