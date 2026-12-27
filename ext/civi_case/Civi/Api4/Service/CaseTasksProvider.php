@@ -31,6 +31,10 @@ class CaseTasksProvider extends \Civi\Core\Service\AutoSubscriber {
    * @param \Civi\Core\Event\GenericHookEvent $event
    */
   public function addTasks(GenericHookEvent $event): void {
+    // Like the delete form, move cases to the trash. They can be restored from there.
+    if (isset($event->tasks['Case']['delete']['apiBatch'])) {
+      $event->tasks['Case']['delete']['apiBatch']['params'] = ['useTrash' => TRUE];
+    }
     if (\CRM_Core_Permission::access('CiviCase') || !$event->checkPermissions) {
       $event->tasks['Contact']['contact.addCase'] = [
         'title' => E::ts('Case - Open New Case'),
