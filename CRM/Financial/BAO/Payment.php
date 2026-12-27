@@ -155,6 +155,9 @@ class CRM_Financial_BAO_Payment {
       $contributionStatus = 'Pending';
       self::updateContributionStatus($contribution['id'], $contributionStatus);
     }
+    elseif (in_array($contributionStatus, ['Pending', 'In Progress'], TRUE) && $params['total_amount'] > 0) {
+      self::recordAccountsReceivable($contribution, $payableItems, $accountsReceivableAccount, $paymentTrxnParams);
+    }
     $trxn = CRM_Core_BAO_FinancialTrxn::create($paymentTrxnParams);
 
     if (array_key_exists('fee_amount', $params) && $params['fee_amount'] > 0) {
@@ -483,6 +486,59 @@ class CRM_Financial_BAO_Payment {
     ];
 
     return $templateVariables;
+  }
+
+  /**
+   * Record what is owed on a contribution that is being paid, when the site always posts to Accounts Receivable.
+   *
+   * A pay later contribution has this entry since it was created. One that is pending for another reason, such as
+   * an order that is paid straight away, does not, and its income and tax would then be on no receivable entry.
+   *
+   * @param array $contribution
+   * @param array $payableItems
+   * @param int|null $accountsReceivableAccount
+   * @param array $paymentTrxnParams
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function recordAccountsReceivable(array $contribution, array $payableItems, ?int $accountsReceivableAccount, array $paymentTrxnParams): void {
+    if (!$accountsReceivableAccount || !Civi::settings()->get('always_post_to_accounts_receivable')) {
+      return;
+    }
+    // Look for an entry that comes from no account, as the account it went to can have changed since.
+    // The entry for the cost of a premium can come from no account too.
+    $isRecorded = EntityFinancialTrxn::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('entity_table', '=', 'civicrm_contribution')
+      ->addWhere('entity_id', '=', $contribution['id'])
+      ->addWhere('financial_trxn_id.is_payment', '=', FALSE)
+      ->addWhere('financial_trxn_id.from_financial_account_id', 'IS NULL')
+      ->addWhere('financial_trxn_id.to_financial_account_id.financial_account_type_id:name', '!=', 'Cost of Sales')
+      ->setLimit(1)
+      ->execute()->count();
+    if ($isRecorded) {
+      return;
+    }
+    $trxn = CRM_Core_BAO_FinancialTrxn::create([
+      'contribution_id' => $contribution['id'],
+      'to_financial_account_id' => $accountsReceivableAccount,
+      'total_amount' => $contribution['total_amount'],
+      'currency' => $contribution['currency'],
+      'trxn_date' => $contribution['receive_date'] ?: $paymentTrxnParams['trxn_date'] ?? NULL,
+      'payment_instrument_id' => $contribution['payment_instrument_id'],
+      // The first entry tells whether the contribution was paid online.
+      'payment_processor_id' => $paymentTrxnParams['payment_processor_id'] ?? NULL,
+      'is_payment' => 0,
+      'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'),
+    ]);
+    foreach ($payableItems as $payableItem) {
+      EntityFinancialTrxn::create(FALSE)->setValues([
+        'entity_table' => 'civicrm_financial_item',
+        'financial_trxn_id' => $trxn->id,
+        'entity_id' => $payableItem['financial_item.id'],
+        'amount' => $payableItem['item_total'],
+      ])->execute();
+    }
   }
 
   /**
