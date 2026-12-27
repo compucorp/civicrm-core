@@ -167,7 +167,8 @@
           CRM.$(function($) {
             const $form = $('form.{/literal}{$form.formClass}{literal}'),
               controlFields = {/literal}{$controlFields|@json_encode nofilter}{literal},
-              recurringFrequencyOptions = {/literal}{$recurringFrequencyOptions|@json_encode nofilter}{literal};
+              recurringFrequencyOptions = {/literal}{$recurringFrequencyOptions|@json_encode nofilter}{literal},
+              repetitionFrequencyOptions = {/literal}{$repetitionFrequencyOptions|@json_encode nofilter}{literal};
 
             // Reload metadata when a controlField is changed
             $form.on('change', 'input', function() {
@@ -244,8 +245,9 @@
 
             // Pluralize frequency options
             function pluralizeUnits() {
+              const unitOptions = $(this).attr('name') === 'repetition_frequency_interval' ? repetitionFrequencyOptions : recurringFrequencyOptions;
               CRM.utils.setOptions($('[controlField=' + $(this).attr('name') + ']', $form),
-                $(this).val() === '1' ? recurringFrequencyOptions.single : recurringFrequencyOptions.plural);
+                $(this).val() === '1' ? unitOptions.single : unitOptions.plural);
             }
             $('[name=start_action_offset],[name=repetition_frequency_interval],[name=end_frequency_interval]', $form).each(pluralizeUnits).change(pluralizeUnits);
 
