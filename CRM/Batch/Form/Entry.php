@@ -748,6 +748,7 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
           else {
             $value['soft_credit'][$key]['soft_credit_type_id'] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_ContributionSoft', 'soft_credit_type_id', 'Gift');
           }
+          $this->currentRow['soft_credit'] = $value['soft_credit'];
         }
         $batchTotal += $value['total_amount'];
 
@@ -1081,11 +1082,17 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
         'receive_date' => $this->currentRow['receive_date'],
         'check_number' => $this->currentRow['check_number'] ?? '',
         'contact_id' => $this->getCurrentRowContactID(),
-        'batch_id' => $this->_batchId,
         'financial_type_id' => $this->currentRow['financial_type_id'],
         'payment_instrument_id' => $this->currentRow['payment_instrument_id'],
       ])->execute()->single();
     $this->currentRowContributionID = $createdOrder['id'];
+
+    foreach ($this->currentRow['soft_credit'] ?? [] as $softCredit) {
+      CRM_Contribute_BAO_ContributionSoft::add($softCredit + [
+        'contribution_id' => $createdOrder['id'],
+        'currency' => CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $createdOrder['id'], 'currency'),
+      ]);
+    }
 
     $this->setCurrentRowMembershipID(LineItem::get(FALSE)
       ->addWhere('contribution_id', '=', $createdOrder['id'])
@@ -1093,7 +1100,7 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
       ->execute()->first()['entity_id']);
 
     if ($this->getCurrentRowPaymentStatus() === 'Completed') {
-      civicrm_api3('Payment', 'create', [
+      $payment = civicrm_api3('Payment', 'create', [
         'total_amount' => $order->getTotalAmount(),
         'check_number' => $this->currentRow['check_number'] ?? '',
         'trxn_date' => $this->currentRow['receive_date'],
@@ -1102,6 +1109,14 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
         'contribution_id' => $this->getCurrentRowContributionID(),
         'is_send_contribution_notification' => FALSE,
       ]);
+      // Only for renewals: a payment which is in a batch is not offered for accounting batches any more.
+      if ($this->currentRowIsRenew()) {
+        CRM_Batch_BAO_EntityBatch::create([
+          'batch_id' => $this->_batchId,
+          'entity_table' => 'civicrm_financial_trxn',
+          'entity_id' => $payment['id'],
+        ]);
+      }
     }
 
     if (in_array($this->getCurrentRowPaymentStatus(), ['Failed', 'Cancelled'])) {
