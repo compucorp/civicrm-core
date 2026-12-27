@@ -53,6 +53,12 @@ function civicrm_api3_contribution_create($params) {
       throw new CRM_Core_Exception('You do not have permission to create this contribution');
     }
   }
+  if (!empty($params['id']) && !empty($params['contribution_status_id'])) {
+    $values = ['contribution_status_id' => (int) CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $params['id'], 'contribution_status_id')];
+    if ($values['contribution_status_id'] !== (int) $params['contribution_status_id']) {
+      CRM_Contribute_BAO_Contribution::checkStatusValidation($values, $params);
+    }
+  }
   if (!empty($params['id']) && !empty($params['financial_type_id'])) {
     $error = [];
     CRM_Contribute_BAO_Contribution::checkFinancialTypeChange($params['financial_type_id'], $params['id'], $error);
