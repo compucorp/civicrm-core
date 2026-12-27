@@ -85,19 +85,23 @@ class CRM_Case_Form_Task_Batch extends CRM_Core_Form_Task_Batch {
       }
       unset($value['case_type']);
 
-      // Get the case status
-      $daoClass = 'CRM_Case_DAO_Case';
+      // Only pass the case status on if it changes, as saving a closed case with its status sets the end date to today.
       $caseStatus = $value['case_status'] ?? NULL;
-      if (!$caseStatus) {
-        // default to existing status ID
-        $caseStatus = CRM_Core_DAO::getFieldValue($daoClass, $key, 'status_id');
+      if ($caseStatus && $caseStatus != CRM_Core_DAO::getFieldValue('CRM_Case_DAO_Case', $key, 'status_id')) {
+        $value['status_id'] = $caseStatus;
       }
-      $value['status_id'] = $caseStatus;
       unset($value['case_status']);
 
       foreach ($dateFields as $val) {
         if (isset($value[$val])) {
           $value[$val] = CRM_Utils_Date::processDate($value[$val]);
+        }
+      }
+      // The profile uses the unique names of the fields, writeRecord() only accepts their database names.
+      foreach (CRM_Case_DAO_Case::fields() as $uniqueName => $field) {
+        if (array_key_exists($uniqueName, $value) && !array_key_exists($field['name'], $value)) {
+          $value[$field['name']] = $value[$uniqueName];
+          unset($value[$uniqueName]);
         }
       }
       if (empty($customFields)) {
