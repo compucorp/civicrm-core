@@ -87,7 +87,12 @@ function civicrm_api3_membership_create($params) {
   $values = [];
   _civicrm_api3_custom_format_params($params, $values, 'Membership');
   $params = array_merge($params, $values);
-  $params += CRM_Member_BAO_Membership::getCalculatedDates($params);
+  foreach (CRM_Member_BAO_Membership::getCalculatedDates($params) as $dateField => $date) {
+    // A date that is passed in blank is calculated too, pass 'null' to store no date.
+    if (empty($params[$dateField])) {
+      $params[$dateField] = $date;
+    }
+  }
 
   // Fixme: This code belongs in the BAO
   $ids = [];
