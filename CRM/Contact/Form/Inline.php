@@ -147,11 +147,11 @@ abstract class CRM_Contact_Form_Inline extends CRM_Core_Form {
    * @param array $blocks Existing saved blocks, keyed 1-n.
    * @param string $key Field key (e.g. 'email', 'phone').
    * @param int $blockCount Total number of blocks to fill.
-   * @param int $defaultLocationTypeId Default location type ID for hidden empty blocks.
+   * @param int|null $defaultLocationTypeId Default location (or website) type ID for hidden empty blocks, NULL if there is no default.
    *
    * @return array
    */
-  protected function setBlockDefaultValues(array $blocks, string $key, int $blockCount, int $defaultLocationTypeId): array {
+  protected function setBlockDefaultValues(array $blocks, string $key, int $blockCount, ?int $defaultLocationTypeId): array {
     $defaults = [];
     foreach ($blocks as $id => $value) {
       $defaults[$key][$id] = $value;
