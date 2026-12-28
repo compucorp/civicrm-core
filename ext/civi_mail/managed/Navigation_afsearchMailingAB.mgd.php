@@ -21,7 +21,9 @@ return [
         'parent_id.name' => 'Mailings',
         'weight' => 16,
       ],
-      'match' => ['name', 'domain_id'],
+      // Take over the entry of earlier versions, unless the site renamed or moved it.
+      // The domain is added by MultisiteManaged when there is more than one.
+      'match' => ['name', 'label', 'parent_id'],
     ],
   ],
 ];
