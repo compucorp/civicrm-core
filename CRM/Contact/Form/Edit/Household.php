@@ -32,6 +32,9 @@ class CRM_Contact_Form_Edit_Household {
    * top bar form and 2 for display name edit )
    */
   public static function buildQuickForm(&$form, $inlineEditMode = NULL) {
+    // Trim before the form rules and the display name use the values; the DAO only trims what it saves.
+    $form->applyFilter(['household_name', 'nick_name', 'external_identifier'], 'mb_trim');
+
     if (!$inlineEditMode || $inlineEditMode == 1) {
       // household_name
       $form->addField('household_name');

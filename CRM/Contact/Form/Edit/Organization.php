@@ -32,6 +32,9 @@ class CRM_Contact_Form_Edit_Organization {
    * top bar form and 2 for display name edit )
    */
   public static function buildQuickForm(&$form, $inlineEditMode = NULL) {
+    // Trim before the form rules and the display name use the values; the DAO only trims what it saves.
+    $form->applyFilter(['organization_name', 'legal_name', 'nick_name', 'external_identifier'], 'mb_trim');
+
     if (!$inlineEditMode || $inlineEditMode == 1) {
       // Organization_name
       $form->addField('organization_name', ['title' => ts('Organization Name')]);

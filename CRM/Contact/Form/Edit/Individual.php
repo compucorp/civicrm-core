@@ -33,6 +33,8 @@ class CRM_Contact_Form_Edit_Individual {
    */
   public static function buildQuickForm($form, $inlineEditMode = NULL): void {
     $form->addOptionalQuickFormElement('formal_title');
+    // Trim before the form rules and the display name use the values; the DAO only trims what it saves.
+    $form->applyFilter(['formal_title', 'first_name', 'middle_name', 'last_name', 'nick_name', 'external_identifier'], 'mb_trim');
 
     if (!$inlineEditMode || $inlineEditMode == 1) {
       $nameFields = CRM_Core_BAO_Setting::valueOptions(CRM_Core_BAO_Setting::SYSTEM_PREFERENCES_NAME,
