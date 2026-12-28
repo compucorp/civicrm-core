@@ -134,7 +134,21 @@ class CRM_Contact_BAO_Relationship extends CRM_Contact_DAO_Relationship implemen
     foreach ($secondaryContactIDs as $secondaryContactID) {
       $saveAction->addRecord(['contact_id_' . $secondaryContactLetter => $secondaryContactID]);
     }
-    $saveResult = $saveAction->execute();
+    try {
+      $saveResult = $saveAction->execute();
+    }
+    catch (CRM_Core_Exception $e) {
+      // For a single contact the API throws the error instead of returning it.
+      if (!in_array($e->getErrorCode(), ['duplicate', 'invalid_relationship'], TRUE)) {
+        throw $e;
+      }
+      return [
+        'valid' => 0,
+        'invalid' => $e->getErrorCode() === 'invalid_relationship' ? 1 : 0,
+        'duplicate' => $e->getErrorCode() === 'duplicate' ? 1 : 0,
+        'relationship_ids' => [],
+      ];
+    }
 
     foreach ($saveResult->getErrors() as $error) {
       switch ($error->getCode()) {
