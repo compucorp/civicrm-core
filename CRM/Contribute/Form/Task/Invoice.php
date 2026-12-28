@@ -54,7 +54,7 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
    */
   public function preProcess(): void {
     $ids = $this->getIDs();
-    if (count($ids) === 1) {
+    if (count($ids) === 1 && $this->getContributionID()) {
       // set the redirection after actions
       $contactId = CRM_Utils_Request::retrieve('cid', 'Positive', $this, FALSE);
       $id = $this->getContributionID();
