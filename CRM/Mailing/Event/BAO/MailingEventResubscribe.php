@@ -166,7 +166,7 @@ class CRM_Mailing_Event_BAO_MailingEventResubscribe {
 
     $mailingEvent = MailingEventQueue::get(FALSE)
       ->addWhere('id', '=', $queue_id)
-      ->addSelect('mailing_id', 'mailing_id.resubscribe_id')
+      ->addSelect('mailing_id', 'mailing_id.resubscribe_id', 'job_id')
       ->execute()->single();
 
     $component = new CRM_Mailing_BAO_MailingComponent();
@@ -213,6 +213,8 @@ class CRM_Mailing_Event_BAO_MailingEventResubscribe {
       'schema' => ['contactId'],
       'mailingId' => $mailingEvent['mailing_id'],
       'mailingEventQueueId' => $queue_id,
+      // The email addresses to unsubscribe and resubscribe only work with a job ID.
+      'mailingJobId' => $mailingEvent['job_id'],
     ]);
 
     $tokenProcessor->addMessage('body_html', $html, 'text/html');
