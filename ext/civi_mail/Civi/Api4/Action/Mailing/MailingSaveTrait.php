@@ -43,7 +43,7 @@ trait MailingSaveTrait {
     $stored = \CRM_Core_DAO::singleValueQuery('SELECT modified_date FROM civicrm_mailing WHERE id = %1',
       [1 => [(int) $item['id'], 'Integer']]);
     if ($stored && strtotime($stored) > strtotime($item['modified_date'])) {
-      throw new \CRM_Core_Exception(ts('Mailing has not been saved, Content maybe out of date, please refresh the page and try again'));
+      throw new \CRM_Core_Exception(ts('Mailing has not been saved, Content maybe out of date, please refresh the page and try again'), 0, ['show_detailed_error' => TRUE]);
     }
   }
 
