@@ -30,7 +30,7 @@ class CRM_Upgrade_Incremental_php_SixNine extends CRM_Upgrade_Incremental_Base {
   public function upgrade_6_9_alpha1($rev): void {
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
 
-    $this->addTask('Add column "Contribution.created_date"', 'alterSchemaField', 'Contribution', 'created_date', [
+    $this->addTask('Add column "Contribution.created_date"', 'addCreatedDate', 'Contribution', 'created_date', [
       'title' => ts('Created Date'),
       'sql_type' => 'timestamp',
       'input_type' => 'Select Date',
@@ -62,7 +62,7 @@ class CRM_Upgrade_Incremental_php_SixNine extends CRM_Upgrade_Incremental_Base {
       ],
     ]);
 
-    $this->addTask('Add column "Participant.created_date"', 'alterSchemaField', 'Participant', 'created_date', [
+    $this->addTask('Add column "Participant.created_date"', 'addCreatedDate', 'Participant', 'created_date', [
       'title' => ts('Created Date'),
       'sql_type' => 'timestamp',
       'input_type' => 'Select Date',
@@ -102,6 +102,20 @@ class CRM_Upgrade_Incremental_php_SixNine extends CRM_Upgrade_Incremental_Base {
       $this->addTask("dev/core#2290 - Remove id column from '$table' table", 'dropColumn', $table, 'id');
     }
     $this->addTask("dev/core6087 - Add Schedule Job to process CiviMail Tracking Queue", 'addTrackingQueueJob');
+  }
+
+  /**
+   * Add a created_date column which stays empty on existing records.
+   *
+   * With CURRENT_TIMESTAMP as its default from the start, the new column would give every
+   * existing record the moment of the upgrade as its creation date.
+   */
+  public static function addCreatedDate(CRM_Queue_TaskContext $ctx, string $entityName, string $fieldName, array $fieldSpec): bool {
+    if (!CRM_Core_BAO_SchemaHandler::checkIfFieldExists(Civi::entity($entityName)->getMeta('table'), $fieldName, FALSE)) {
+      self::alterSchemaField($ctx, $entityName, $fieldName, ['default' => NULL] + $fieldSpec);
+    }
+    // Changing the default only affects new records.
+    return self::alterSchemaField($ctx, $entityName, $fieldName, $fieldSpec);
   }
 
   public static function addTrackingQueueJob(\CRM_Queue_TaskContext $ctx): bool {
