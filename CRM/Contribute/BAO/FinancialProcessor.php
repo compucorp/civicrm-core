@@ -902,6 +902,10 @@ class CRM_Contribute_BAO_FinancialProcessor {
         $existing->addWhere('financial_trxn_id.currency', '=', $params['currency']);
       }
       if (!empty($existing->execute()->first()['financial_trxn_id'])) {
+        if ($this->isCompletedTransaction()) {
+          // The payment still settles the receivable line that is already there.
+          $trxnParams['from_financial_account_id'] = $arAccountId;
+        }
         return NULL;
       }
     }
