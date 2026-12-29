@@ -2980,7 +2980,11 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
         }
       }
       //CRM-16259, set is_payment flag for non pending status
-      if (!in_array($contributionStatus, $pendingStatus)) {
+      // dev/core#6886 - cancelling a Pending contribution reverses the AR trxn, which was never a payment.
+      $isReversalOfPending = $isUpdate
+        && self::isContributionStatusNegative($statusId)
+        && in_array(CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $params['prevContribution']->contribution_status_id), $pendingStatus, TRUE);
+      if (!in_array($contributionStatus, $pendingStatus) && !$isReversalOfPending) {
         $trxnParams['is_payment'] = 1;
       }
       if (!empty($params['payment_processor'])) {
