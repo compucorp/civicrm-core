@@ -81,6 +81,13 @@ trait CRM_Contact_Form_Task_LabelTrait {
             $contact[$field] = $value;
           }
         }
+        if (!empty($contact['address'][0])) {
+          // The mailing format has these under their own names. An empty value is kept, so that
+          // the state of another address of the contact is not used.
+          $stateProvinceID = $contact['address'][0]['state_province_id'] ?? NULL;
+          $contact['state_province_name'] = (string) ($contact['address'][0]['state_province_id:label'] ?? '');
+          $contact['state_province'] = $stateProvinceID ? (string) CRM_Core_PseudoConstant::stateProvinceAbbreviation($stateProvinceID) : '';
+        }
         unset($contact['address']);
       }
     }

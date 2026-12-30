@@ -226,7 +226,7 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    * @return bool
    */
   protected function isDateField(string $fieldName): bool {
-    return in_array($this->getMetadataForField($fieldName)['data_type'], ['Timestamp', 'Date'], TRUE);
+    return in_array($this->getMetadataForField($fieldName)['data_type'] ?? NULL, ['Timestamp', 'Date'], TRUE);
   }
 
   /**
@@ -259,7 +259,7 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    * @return bool
    */
   protected function isMoneyField(string $fieldName): bool {
-    return $this->getMetadataForField($fieldName)['data_type'] === 'Money';
+    return ($this->getMetadataForField($fieldName)['data_type'] ?? NULL) === 'Money';
   }
 
   /**
@@ -669,7 +669,7 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
     if (isset($this->getTokenMappingsForRelatedEntities()[$fieldName])) {
       return $this->getTokenMetadata()[$this->getTokenMappingsForRelatedEntities()[$fieldName]];
     }
-    return $this->getTokenMetadata()[$this->getDeprecatedTokens()[$fieldName]] ?? [];
+    return $this->getTokenMetadata()[$this->getDeprecatedTokens()[$fieldName] ?? ''] ?? [];
   }
 
   /**
