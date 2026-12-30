@@ -29,6 +29,7 @@
           activeDashlets.forEach((dashlet) => {
             this.columns[dashlet['dashboard_contact.column_no']].push(dashlet);
           });
+          loadedLayout = getLayout();
         };
 
         // Prepare API call in background to fetch updated layout and inactive list
@@ -67,13 +68,9 @@
           else {
             // Use angular.toJson to ignore angular-specific fields (e.g. $$hashKey) during comparison
             if (!cachedActive || angular.toJson(activeFromApi) !== angular.toJson(cachedActive)) {
-              this.isLoadingServerState = true;
               loadActive(activeFromApi);
               CRM.cache.set('dashboardDashlets', activeFromApi);
               this.inactive = apiResults.dashlets.filter(d => !d['dashboard_contact.is_active']);
-              $scope.$evalAsync(() => {
-                this.isLoadingServerState = false;
-              });
             } else {
               // Cache matched. Populate inactive list safely without touching columns.
               this.inactive = apiResults.dashlets.filter(d => !d['dashboard_contact.is_active']);
@@ -237,9 +234,14 @@
           });
       };
 
+      // The dashlets in each column, as they were last loaded from the cache or the server
+      let loadedLayout;
+      const getLayout = () => angular.toJson(this.columns.map((dashlets) => dashlets.map((dashlet) => dashlet.id)));
+
       const onChange = (newVal, oldVal) => {
         if (!angular.equals(oldVal, newVal)) {
-          if (this.isLoadingServerState) {
+          // Loading the dashlets also changes the columns. That is not a change by the user, so don't save it.
+          if (!this.isUserModified && getLayout() === loadedLayout) {
             return;
           }
           this.isUserModified = true;
