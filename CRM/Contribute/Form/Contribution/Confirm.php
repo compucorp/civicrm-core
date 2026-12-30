@@ -2357,6 +2357,8 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       // separate handling for payment only vs full contribution (even if
       // some bits have to be extracted to share) cos overloading this form with payment handling
       // was one of the original sins here.
+      // The thank you page shows the day of the payment, as it does in the normal flow.
+      $this->_params['receive_date'] = date('YmdHis');
       return $this->processPaymentOnExistingContribution();
     }
     // store the fact that this is a membership and membership type is selected
