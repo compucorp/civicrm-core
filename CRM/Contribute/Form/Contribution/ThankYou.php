@@ -163,8 +163,9 @@ class CRM_Contribute_Form_Contribution_ThankYou extends CRM_Contribute_Form_Cont
     $this->assign('membershipBlock', $this->_membershipBlock);
     $this->assign('membership_trx_id', $this->get('membership_trx_id'));
     if ($membershipTypeID) {
-      // Is this right? Who knows, it has history.
-      $this->assign('membership_amount', $this->getFirstSelectedMembershipType()['minimum_fee']);
+      // Only when the membership and a contribution are paid separately. In all other
+      // cases the page shows the amount and the tax that were charged.
+      $this->assign('membership_amount', $this->isSeparatePaymentSelected() ? $this->getFirstSelectedMembershipType()['minimum_fee'] : NULL);
       $this->assign('renewal_mode', $this->get('renewal_mode'));
 
       $this->buildMembershipBlock(

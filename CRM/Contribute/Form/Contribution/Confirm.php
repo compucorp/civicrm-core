@@ -2787,7 +2787,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
             if ($existingMembership && !in_array($existingMembership['id'], $assignedMemberships)) {
               $assignedMemberships[] = $existingMembership['id'];
               $this->setLineItemValue('entity_id', $existingMembership['id'], $index);
-              $this->set('renewalMode', TRUE);
+              $this->set('renewal_mode', TRUE);
             }
           }
         }
