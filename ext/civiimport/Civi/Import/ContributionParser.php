@@ -412,6 +412,7 @@ class ContributionParser extends ImportParser {
                 'trxn_date' => $contribution['receive_date'],
                 'trxn_id' => $contribution['trxn_id'],
                 'currency' => $contribution['currency'],
+                'record_accounts_receivable' => TRUE,
               ])
               ->execute();
           }

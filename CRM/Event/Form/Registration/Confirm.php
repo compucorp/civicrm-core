@@ -673,6 +673,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
             ->addValue('card_type_id', $this->getCardTypeID())
             ->addValue('pan_truncation', $this->getPanTruncation())
             ->addValue('trxn_date', date('Y-m-d H:i:s'))
+            ->addValue('record_accounts_receivable', TRUE)
             ->execute();
         }
       }

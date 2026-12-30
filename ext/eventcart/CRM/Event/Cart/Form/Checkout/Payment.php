@@ -636,7 +636,8 @@ class CRM_Event_Cart_Form_Checkout_Payment extends CRM_Event_Cart_Form_Cart {
         ->addValue('total_amount', $contribParams['total_amount'])
         ->addValue('trxn_date', $contribParams['receive_date'])
         ->addValue('trxn_id', $contribParams['trxn_id'])
-        ->addValue('payment_instrument_id', $params['payment_instrument_id']);
+        ->addValue('payment_instrument_id', $params['payment_instrument_id'])
+        ->addValue('record_accounts_receivable', TRUE);
       if (!empty($params['check_number'])) {
         $payment->addValue('check_number', $params['check_number']);
       }

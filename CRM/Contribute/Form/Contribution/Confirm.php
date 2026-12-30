@@ -96,6 +96,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
           ->addValue('card_type_id', $paymentParams['card_type_id'])
           ->addValue('pan_truncation', $paymentParams['pan_truncation'])
           ->addValue('trxn_date', ($paymentParams['receive_date'] ?? date('YmdHis')))
+          ->addValue('record_accounts_receivable', TRUE)
           ->execute();
       }
     }

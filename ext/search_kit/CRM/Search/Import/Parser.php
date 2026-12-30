@@ -126,6 +126,7 @@ class CRM_Search_Import_Parser extends CRM_Import_Parser {
             'payment_instrument_id' => $contribution['payment_instrument_id'],
             'fee_amount' => $contribution['fee_amount'],
             'currency' => $contribution['currency'],
+            'record_accounts_receivable' => TRUE,
           ])
           ->setNotificationForCompleteOrder(FALSE)
           ->execute();

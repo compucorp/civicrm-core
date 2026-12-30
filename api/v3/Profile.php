@@ -327,6 +327,7 @@ function civicrm_api3_profile_submit($params) {
           ->addValue('contribution_id', $contributionID)
           ->addValue('total_amount', $lineItem['line_total'])
           ->addValue('trxn_date', $membershipContributionParams['receive_date'] ?? 'now')
+          ->addValue('record_accounts_receivable', TRUE)
           ->execute();
       }
 

@@ -46,6 +46,9 @@ class CRM_Financial_BAO_Payment {
    *   - total_amount
    *   - line_item
    *   - skip_trxn_id_check (bool) record the payment also if the contribution has one with the same trxn_id and amount
+   *   - record_accounts_receivable (bool) with the setting to always post to Accounts Receivable on, record what is owed
+   *     together with this payment, if the contribution has no entry for it yet. For code that used to save the contribution
+   *     as Completed and now creates a pending order and pays it. Not for a payment on an order that already existed.
    * @param bool $disableActionsOnCompleteOrder Disble membership, participant processing when the payment completes the order
    *   Note this is only set by Payment.Create in APIv4 and should not be used elsewhere and is likely to change.
    *
@@ -156,7 +159,7 @@ class CRM_Financial_BAO_Payment {
       $contributionStatus = 'Pending';
       self::updateContributionStatus($contribution['id'], $contributionStatus);
     }
-    elseif (in_array($contributionStatus, ['Pending', 'In Progress'], TRUE) && $params['total_amount'] * $contribution['total_amount'] > 0) {
+    elseif (!empty($params['record_accounts_receivable']) && in_array($contributionStatus, ['Pending', 'In Progress'], TRUE) && $params['total_amount'] * $contribution['total_amount'] > 0) {
       // Not a refund: a negative contribution, such as an imported credit, is paid with a negative amount.
       self::recordAccountsReceivable($contribution, $payableItems, $accountsReceivableAccount, $paymentTrxnParams);
     }
@@ -493,8 +496,8 @@ class CRM_Financial_BAO_Payment {
   /**
    * Record what is owed on a contribution that is being paid, when the site always posts to Accounts Receivable.
    *
-   * A pay later contribution has this entry since it was created. One that is pending for another reason, such as
-   * an order that is paid straight away, does not, and its income and tax would then be on no receivable entry.
+   * A pay later contribution has this entry since it was created, and one that is saved as Completed gets it then.
+   * An order that is created pending and paid straight away does not, so the caller asks for it.
    *
    * @param array $contribution
    * @param array $payableItems

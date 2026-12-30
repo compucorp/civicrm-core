@@ -659,6 +659,7 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
           'check_number' => $this->_params['check_number'] ?? NULL,
           'card_type_id' => $this->getCardTypeID(),
           'pan_truncation' => $this->getPanTruncation(),
+          'record_accounts_receivable' => TRUE,
         ])
         ->execute();
     }

@@ -1105,6 +1105,7 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
         'payment_instrument_id' => $this->currentRow['payment_instrument_id'],
         'contribution_id' => $this->getCurrentRowContributionID(),
         'is_send_contribution_notification' => FALSE,
+        'record_accounts_receivable' => $this->currentRowIsRenew(),
       ]);
       // Only for renewals: a payment which is in a batch is not offered for accounting batches any more.
       if ($this->currentRowIsRenew()) {

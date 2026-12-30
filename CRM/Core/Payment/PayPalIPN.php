@@ -198,6 +198,7 @@ class CRM_Core_Payment_PayPalIPN {
         ->addValue('trxn_date', date('YmdHis', strtotime($input['receive_date'])))
         ->addValue('trxn_id', $input['trxn_id'])
         ->addValue('fee_amount', $input['fee_amount'])
+        ->addValue('record_accounts_receivable', TRUE)
         ->execute();
     }
     else {
@@ -225,6 +226,7 @@ class CRM_Core_Payment_PayPalIPN {
         ->addValue('trxn_date', date('YmdHis', strtotime($input['receive_date'])))
         ->addValue('trxn_id', $input['trxn_id'])
         ->addValue('fee_amount', $input['fee_amount'])
+        ->addValue('record_accounts_receivable', TRUE)
         ->execute();
     }
   }
@@ -265,6 +267,7 @@ class CRM_Core_Payment_PayPalIPN {
       ->addValue('trxn_date', date('YmdHis', strtotime($input['receive_date'])))
       ->addValue('trxn_id', $input['trxn_id'])
       ->addValue('fee_amount', $input['fee_amount'])
+      ->addValue('record_accounts_receivable', TRUE)
       ->execute();
   }
 

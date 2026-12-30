@@ -1872,6 +1872,7 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
           ->addValue('pan_truncation', $this->getPanTruncation())
           ->addValue('check_number', $this->getSubmittedValue('check_number'))
           ->addValue('trxn_date', $this->getSubmittedValue('receive_date') ?: date('YmdHis'))
+          ->addValue('record_accounts_receivable', !$this->isRecordContributionBeingUsedToRecordAPartialPayment())
           ->execute();
       }
     }
