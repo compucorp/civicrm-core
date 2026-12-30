@@ -56,6 +56,11 @@ trait CRM_Contact_Form_Task_LabelTrait {
         ->addWhere('location_type_id', '=', $this->getSubmittedValue('location_type_id'))
         ->setSelect($this->getAddressFields())
       );
+      $contactGet->addChain('primary_address', Address::get()
+        ->addWhere('contact_id', '=', '$id')
+        ->addWhere('is_primary', '=', TRUE)
+        ->setSelect($this->getAddressFields())
+      );
     }
     else {
       $contactGet->addChain('address', Address::get()
@@ -74,6 +79,12 @@ trait CRM_Contact_Form_Task_LabelTrait {
       if (!empty($contact['addressee'])) {
         $contact['addressee'] = $contact['addressee_display'];
       }
+      // Someone without an address of the chosen type gets a label with the primary address. Its
+      // fields are needed here too, for the state and the country and to compare the addresses.
+      if (empty($contact['address']) && !empty($contact['primary_address'])) {
+        $contact['address'] = $contact['primary_address'];
+      }
+      unset($contact['primary_address']);
       // do we need to do this?
       if (isset($contact['address'])) {
         foreach ($contact['address'][0] ?? [] as $field => $value) {
