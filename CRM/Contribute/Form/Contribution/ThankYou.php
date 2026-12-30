@@ -211,7 +211,9 @@ class CRM_Contribute_Form_Contribution_ThankYou extends CRM_Contribute_Form_Cont
 
     $this->assign('trxn_id', $this->_trxnId);
 
-    $this->assign('receive_date', CRM_Utils_Date::mysqlToIso($this->getContributionValue('receive_date')));
+    // This page only knows the contribution when an existing one was paid. For a new one use
+    // the date that the confirm page stored with the submitted values.
+    $this->assign('receive_date', CRM_Utils_Date::mysqlToIso($this->getContributionValue('receive_date') ?? $this->_params['receive_date'] ?? NULL));
 
     $defaults = [];
     $fields = [];
