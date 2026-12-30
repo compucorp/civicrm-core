@@ -1429,14 +1429,14 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
         if (($params['status_id'] == $deceasedStatusId) || ($params['status_id'] == $expiredStatusId)) {
           // related membership is not active so does not count towards maximum
           if (!self::hasExistingInheritedMembership($params)) {
-            Membership::save(FALSE)->addRecord($params)->execute();
+            self::saveRelatedMembership($params);
           }
         }
         else {
           // related membership already exists, so this is just an update
           if (isset($params['id'])) {
             if ($numRelatedAvailable > 0) {
-              Membership::save(FALSE)->addRecord($params)->execute();
+              self::saveRelatedMembership($params);
               $numRelatedAvailable--;
             }
             else {
@@ -1456,11 +1456,31 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
           break;
         }
         if (!self::hasExistingInheritedMembership($params)) {
-          Membership::save(FALSE)->addRecord($params)->execute();
+          self::saveRelatedMembership($params);
         }
         $numRelatedAvailable--;
       }
     }
+  }
+
+  /**
+   * Save an inherited membership, with the custom fields of the main one.
+   *
+   * API4 only stores custom fields that are passed by name. The membership form passes them as a
+   * formatted array in 'custom', so that is stored here. Both happen in one transaction, so that
+   * code that runs when it ends, like the postCommit hook, finds the custom fields too.
+   *
+   * @param array $params
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function saveRelatedMembership(array $params): void {
+    CRM_Core_Transaction::create()->run(function () use ($params) {
+      $relatedMembership = Membership::save(FALSE)->addRecord($params)->execute()->first();
+      if (!empty($params['custom']) && is_array($params['custom'])) {
+        CRM_Core_BAO_CustomValueTable::store($params['custom'], 'civicrm_membership', $relatedMembership['id']);
+      }
+    });
   }
 
   /**
