@@ -94,12 +94,19 @@ trait CRM_Contact_Form_Task_LabelTrait {
         }
         if (!empty($contact['address'][0])) {
           // The mailing format has these under their own names. An empty value is kept, so that
-          // the state of another address of the contact is not used.
-          $stateProvinceID = $contact['address'][0]['state_province_id'] ?? NULL;
-          $contact['state_province_name'] = (string) ($contact['address'][0]['state_province_id:label'] ?? '');
+          // the one of another address of the contact is not used.
+          $address = $contact['address'][0];
+          $contact['address_name'] = (string) ($address['name'] ?? '');
+          $contact['country'] = (string) ($address['country_id:label'] ?? '');
+          $contact['county'] = !empty($address['county_id']) ? (string) CRM_Core_PseudoConstant::county($address['county_id']) : '';
+          // By ID, as the label is only there for a state of the country of the address.
+          $stateProvinceID = $address['state_province_id'] ?? NULL;
+          $contact['state_province_name'] = $stateProvinceID ? (string) CRM_Core_PseudoConstant::stateProvince($stateProvinceID, FALSE) : '';
           $contact['state_province'] = $stateProvinceID ? (string) CRM_Core_PseudoConstant::stateProvinceAbbreviation($stateProvinceID) : '';
         }
         unset($contact['address']);
+        // The name of the address, which has its own field above, is not a name of the contact.
+        $contact['name'] = '';
       }
     }
 
@@ -156,7 +163,12 @@ trait CRM_Contact_Form_Task_LabelTrait {
     return [
       'city',
       'street_address',
+      'street_number',
+      'street_name',
+      'street_unit',
       'name',
+      'master_id',
+      'geo_code_1',
       'postal_code',
       'postal_code_suffix',
       'supplemental_address_1',
