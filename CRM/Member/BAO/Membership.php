@@ -34,6 +34,14 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   public static $_signupActType = NULL;
 
   /**
+   * Custom fields for the inherited membership that is being saved, by owner membership and contact.
+   *
+   * @var array
+   * @see saveRelatedMembership()
+   */
+  private static $inheritedCustomFields = [];
+
+  /**
    * Takes an associative array and creates a membership object.
    *
    * the function extracts all the params it needs to initialize the created
@@ -209,6 +217,12 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    * @throws CRM_Core_Exception
    */
   public static function create($params) {
+    // See saveRelatedMembership().
+    $inheritedKey = ($params['owner_membership_id'] ?? '') . '-' . ($params['contact_id'] ?? '');
+    if (isset(self::$inheritedCustomFields[$inheritedKey])) {
+      $params['custom'] = self::$inheritedCustomFields[$inheritedKey] + ($params['custom'] ?? []);
+      unset(self::$inheritedCustomFields[$inheritedKey]);
+    }
     $isLifeTime = FALSE;
     if (!empty($params['membership_type_id'])) {
       $memTypeDetails = CRM_Member_BAO_MembershipType::getMembershipType($params['membership_type_id']);
@@ -1466,21 +1480,27 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
   /**
    * Save an inherited membership, with the custom fields of the main one.
    *
-   * API4 only stores custom fields that are passed by name. The membership form passes them as a
-   * formatted array in 'custom', so that is stored here. Both happen in one transaction, so that
-   * code that runs when it ends, like the postCommit hook, finds the custom fields too.
+   * API4 only stores custom fields that are passed by name, and empties 'custom'. The membership form
+   * passes them as a formatted array in 'custom', so create() gets that from here. It then stores it
+   * like the fields of any membership and passes it on to the memberships that inherit from this one.
+   *
+   * It is not passed as a parameter, as those can also come from outside.
    *
    * @param array $params
    *
    * @throws \CRM_Core_Exception
    */
   private static function saveRelatedMembership(array $params): void {
-    CRM_Core_Transaction::create()->run(function () use ($params) {
-      $relatedMembership = Membership::save(FALSE)->addRecord($params)->execute()->first();
-      if (!empty($params['custom']) && is_array($params['custom'])) {
-        CRM_Core_BAO_CustomValueTable::store($params['custom'], 'civicrm_membership', $relatedMembership['id']);
-      }
-    });
+    $key = $params['owner_membership_id'] . '-' . $params['contact_id'];
+    if (!empty($params['custom']) && is_array($params['custom'])) {
+      self::$inheritedCustomFields[$key] = $params['custom'];
+    }
+    try {
+      Membership::save(FALSE)->addRecord($params)->execute();
+    }
+    finally {
+      unset(self::$inheritedCustomFields[$key]);
+    }
   }
 
   /**
